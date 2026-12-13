@@ -1,0 +1,17 @@
+# Secrets / local config
+.env
+
+# Data and outputs (OULAD is ~450 MB unzipped; download it, don't commit it)
+data/raw/*
+data/processed/*
+results/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+!results/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.ipynb_checkpoints/
+.pytest_cache/

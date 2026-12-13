@@ -1,0 +1,53 @@
+# Usage:
+#   docker compose build
+#   docker compose run --rm pipeline python scripts/download_oulad.py
+#   docker compose run --rm pipeline bash   # shell inside the container
+#   docker compose up jupyter        # then open http://127.0.0.1:8888
+#
+# Code, data and results are bind-mounted, so edits on the host take effect
+# without rebuilding. Rebuild only after changing requirements.txt.
+
+x-common: &common
+  build:
+    context: .
+    args:
+      UID: ${UID:-1000}
+      GID: ${GID:-1000}
+  image: oulad-risk:latest
+  # Compose reads .env automatically for ${...} values; it's fine if .env doesn't exist.
+  # (Avoids the env_file long syntax, which needs Compose 2.24+.)
+  environment:
+    # CV folds fitted in parallel. Each worker is a separate process with its own copy
+    # of the data, so memory grows with this. If you see joblib's "A worker stopped
+    # while some jobs were given to the executor", lower it (1 = one fold at a time)
+    # or give Docker more memory. Override per run: docker compose run -e OULAD_N_JOBS=1 ...
+    OULAD_N_JOBS: ${OULAD_N_JOBS:-2}
+    # One maths thread per worker, so parallel folds don't also start nested BLAS/OpenMP threads.
+    OMP_NUM_THREADS: '1'
+    OPENBLAS_NUM_THREADS: '1'
+    MKL_NUM_THREADS: '1'
+    JUPYTER_TOKEN: ${JUPYTER_TOKEN:-}
+    # Only needed if Kaggle refuses an anonymous download.
+    KAGGLE_USERNAME: ${KAGGLE_USERNAME:-}
+    KAGGLE_KEY: ${KAGGLE_KEY:-}
+  volumes:
+    - ./:/app
+
+services:
+  pipeline:
+    <<: *common
+    command: ['bash']
+
+  jupyter:
+    <<: *common
+    # JUPYTER_TOKEN comes from .env. Refuses to start without one.
+    command:
+      - sh
+      - -c
+      - >
+        test -n "$$JUPYTER_TOKEN" || { echo "Set JUPYTER_TOKEN in .env (see .env.example)"; exit 1; };
+        exec jupyter lab --ip=0.0.0.0 --port=8888 --no-browser
+        --ServerApp.root_dir=/app --IdentityProvider.token="$$JUPYTER_TOKEN"
+    ports:
+      # Bound to localhost only so the notebook server is not exposed on your network.
+      - '127.0.0.1:8888:8888'
