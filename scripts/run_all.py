@@ -8,7 +8,7 @@
 
 Each model writes its own results/<name>_<mode>_* files (see its script); the
 run time of each is appended to results/run_log.csv. Figures go to
-results/figures/ (see src/pipeline/plots.py).
+results/figures/ (see src/visualization/).
 
 Run it from the project root with src/ on PYTHONPATH (Docker does this).
 """
@@ -85,9 +85,9 @@ def main(argv=None) -> None:
     if not args.figures_only:
         run_models(args.models, args.modes, args.n_repeats, args.processed_dir, args.results_dir,
                    args.n_jobs)
-    from pipeline import plots
-    written = plots.make_all_figures(args.results_dir)
-    print(f"Wrote {len(written)} figures to {plots.figures_dir(args.results_dir)}")
+    from visualization import figures_dir, make_all_figures
+    written = make_all_figures(args.results_dir, args.processed_dir)
+    print(f"Wrote {len(written)} figures to {figures_dir(args.results_dir)}")
 
 
 if __name__ == "__main__":
